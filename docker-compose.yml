@@ -1,0 +1,71 @@
+name: sauron-sandbox
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sauron
+      POSTGRES_USER: sauron
+      POSTGRES_PASSWORD: sauron
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sauron -d sauron"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - sauron-postgres:/var/lib/postgresql/data
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2h
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./provisioning/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  sauron-runtime:
+    image: sauron-runtime:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RUNTIME_HOST: 0.0.0.0
+      RUNTIME_PORT: 8080
+      RUNTIME_DATABASE_URL: postgres://sauron:sauron@postgres:5432/sauron?sslmode=disable
+      RUNTIME_DATABASE_DRIVER: postgres
+      RUNTIME_SHARED_SECRET: ${SAURON_RUNTIME_SECRET:-dev-runtime-secret}
+      RUNTIME_ALERT_WEBHOOK_SECRET: ${SAURON_ALERT_WEBHOOK_SECRET:-dev-alert-webhook-secret}
+      RUNTIME_BACKEND_URL: http://grafana:3000/api/plugins/guaracloud-sauron-app/resources
+      RUNTIME_BACKEND_SHARED_SECRET: ${SAURON_RUNTIME_SECRET:-dev-runtime-secret}
+      RUNTIME_KUBERNETES_ENABLED: "true"
+    ports:
+      - "8080:8080"
+
+  grafana:
+    image: grafana/grafana-enterprise:12.4.0
+    depends_on:
+      - sauron-runtime
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_BASIC_ENABLED: "true"
+      GF_DEFAULT_APP_MODE: development
+      GF_LOG_LEVEL: info
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: guaracloud-sauron-app,guaracloud-sauron-investigation-status-panel,guaracloud-sauron-monitor-state-panel,guaracloud-sauron-recent-evidence-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./.artifacts/grafana-plugins:/var/lib/grafana/plugins
+      - ./provisioning/grafana:/etc/grafana/provisioning:ro
+
+volumes:
+  grafana-data:
+  sauron-postgres:

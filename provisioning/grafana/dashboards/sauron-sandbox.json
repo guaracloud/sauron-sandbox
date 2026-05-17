@@ -1,0 +1,48 @@
+{
+  "uid": "sauron-sandbox",
+  "title": "Sauron Sandbox",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Prometheus up",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "sandbox-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "guaracloud-sauron-investigation-status-panel",
+      "title": "Sauron investigation status",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+      "options": { "investigationId": "" }
+    },
+    {
+      "id": 3,
+      "type": "guaracloud-sauron-monitor-state-panel",
+      "title": "Sauron monitor state",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "options": { "monitorId": "" }
+    },
+    {
+      "id": 4,
+      "type": "guaracloud-sauron-recent-evidence-panel",
+      "title": "Sauron recent evidence",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "options": { "investigationId": "" }
+    }
+  ]
+}
+

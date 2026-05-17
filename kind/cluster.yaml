@@ -1,0 +1,11 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sauron-sandbox
+nodes:
+  - role: control-plane
+    labels:
+      sandbox.guaracloud.dev/node-role: control-plane
+  - role: worker
+    labels:
+      sandbox.guaracloud.dev/node-role: worker
+

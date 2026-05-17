@@ -1,0 +1,11 @@
+.env
+.DS_Store
+__pycache__/
+*.pyc
+
+.artifacts/grafana-plugins/
+.artifacts/logs/
+.artifacts/runtime-build-context/
+
+*.log
+*.tmp
