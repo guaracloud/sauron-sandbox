@@ -27,6 +27,61 @@ services:
     volumes:
       - ./provisioning/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
+  loki:
+    image: grafana/loki:3.0.0
+    command:
+      - -config.file=/etc/loki/config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./provisioning/loki/loki.yaml:/etc/loki/config.yaml:ro
+      - sauron-loki-data:/loki
+
+  tempo:
+    image: grafana/tempo:2.7.1
+    command:
+      - -config.file=/etc/tempo/tempo.yaml
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./provisioning/tempo/tempo.yaml:/etc/tempo/config.yaml:ro
+      - sauron-tempo-data:/tmp/tempo
+
+  sauron-alert-relay:
+    image: python:3.12-alpine
+    command: sh -c "python /app/alert_webhook_relay.py"
+    ports:
+      - "8090:8090"
+    environment:
+      LISTEN_PORT: "8090"
+      TARGET_URL: http://sauron-runtime:8080/v1/alerts/grafana-webhook
+      TARGET_SECRET: ${SAURON_ALERT_WEBHOOK_SECRET:-dev-alert-webhook-secret}
+    volumes:
+      - ./scripts/alert_webhook_relay.py:/app/alert_webhook_relay.py:ro
+    depends_on:
+      - sauron-runtime
+
+  sandbox-observability-worker:
+    image: python:3.12-alpine
+    command: sh -c "python /app/sandbox_observability_worker.py"
+    environment:
+      WORKER_METRICS_PORT: "8000"
+      LOKI_PUSH_URL: http://loki:3100/loki/api/v1/push
+      TEMPO_ENDPOINT: http://tempo:4318/v1/traces
+      ERROR_BURST_INTERVAL_SECONDS: "300"
+      ERROR_BURST_DURATION_SECONDS: "75"
+      TRACE_INTERVAL_SECONDS: "90"
+      LOKI_PUSH_INTERVAL_SECONDS: "10"
+      CYCLE_SECONDS: "10"
+    depends_on:
+      - loki
+      - tempo
+      - prometheus
+    volumes:
+      - ./scripts/sandbox_observability_worker.py:/app/sandbox_observability_worker.py:ro
+
   sauron-runtime:
     image: sauron-runtime:local
     depends_on:
@@ -50,6 +105,9 @@ services:
     depends_on:
       - sauron-runtime
       - prometheus
+      - loki
+      - tempo
+      - sauron-alert-relay
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -69,3 +127,5 @@ services:
 volumes:
   grafana-data:
   sauron-postgres:
+  sauron-loki-data:
+  sauron-tempo-data:

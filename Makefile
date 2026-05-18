@@ -1,4 +1,4 @@
-.PHONY: build up configure smoke kind rbac down reset logs status
+.PHONY: build up configure smoke smoke-alerts kind rbac down reset logs status
 
 build:
 	./scripts/build-plugin-from-source.sh
@@ -11,6 +11,9 @@ configure:
 
 smoke:
 	./scripts/smoke-test.sh
+
+smoke-alerts:
+	./scripts/smoke-alerts.sh
 
 kind:
 	./scripts/kind-up.sh
@@ -30,4 +33,3 @@ logs:
 status:
 	docker compose ps
 	kubectl --context kind-sauron-sandbox get pods -A || true
-

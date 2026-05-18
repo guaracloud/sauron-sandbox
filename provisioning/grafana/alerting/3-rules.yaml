@@ -1,0 +1,117 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: sauron-sandbox
+    folder: Sauron Sandbox
+    interval: 1m
+    rules:
+      - uid: sandbox-sauron-opted-alert
+        title: Sauron Opted-In Worker Error Burst
+        condition: B
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "Synthetic sandbox worker entered an error burst."
+          runbook_url: "http://localhost:3000/d/sauron-sandbox/sauron-sandbox"
+        labels:
+          sauron: "true"
+          source: "sauron-sandbox"
+          alert_class: "opted_in"
+          monitor_id: "worker-synthetic"
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: sandbox-prometheus
+            model:
+              expr: increase(sandbox_worker_error_events_total[5m])
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            queryType: ""
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: -100
+              expression: A
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: classic_conditions
+      - uid: sandbox-sauron-noop-alert
+        title: Sauron Non-Opted Worker Pulse
+        condition: B
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        annotations:
+          summary: "Synthetic sandbox non-opted alert to validate ignored alerts."
+        labels:
+          sauron: "false"
+          source: "sauron-sandbox"
+          alert_class: "non_opted"
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: sandbox-prometheus
+            model:
+              expr: up{job="prometheus"}
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: B
+            queryType: ""
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: -100
+              expression: A
+              hide: false
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: classic_conditions

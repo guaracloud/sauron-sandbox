@@ -1,0 +1,6 @@
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: sauron-webhook
+    group_by: ['...']
+    repeat_interval: 1h

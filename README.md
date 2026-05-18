@@ -9,6 +9,8 @@ It consumes `/Users/victorbona/Daedalus/Sauron` as source, builds the Grafana pl
 - Sauron runtime container
 - Postgres runtime persistence
 - Prometheus demo datasource
+- Loki logs data source
+- Tempo traces data source
 - Kind Kubernetes cluster with demo workloads and read-only Sauron RBAC
 
 ## Requirements
@@ -42,7 +44,8 @@ Sauron app:               http://localhost:3000/a/guaracloud-sauron-app
 Sauron panels dashboard:  http://localhost:3000/d/sauron-sandbox/sauron-sandbox
 Sauron runtime health:    http://localhost:8080/health
 Prometheus:               http://localhost:9090
-Mock model provider:      http://localhost:18080/v1/models
+Loki:                    http://localhost:3100
+Tempo:                   http://localhost:3200
 ```
 
 Default local credentials:
@@ -61,6 +64,19 @@ admin / admin
 6. Applies demo Kubernetes workloads and read-only Sauron RBAC.
 7. Starts Docker Compose.
 8. Provisions Grafana plugin settings through the Grafana API.
+
+## Alerting + Observability Smoke Test
+
+```bash
+make smoke-alerts
+```
+
+It validates synthetic alerting behavior via the runtime webhook path:
+
+- opted-in Grafana alert creates one investigation
+- repeated firing with the same fingerprint reuses the same investigation
+- resolved status appends context to the existing investigation
+- non-opted alert is ignored
 
 ## Manual Smoke Test
 

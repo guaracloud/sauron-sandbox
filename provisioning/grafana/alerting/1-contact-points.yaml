@@ -1,0 +1,10 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: sauron-webhook
+    receivers:
+      - uid: sauron-webhook
+        type: webhook
+        settings:
+          url: http://sauron-alert-relay:8090
+          httpMethod: POST
